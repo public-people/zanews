@@ -6,8 +6,12 @@ services:
     build: .
     volumes:
       - .:/app
+    networks:
+      default:
+        # stable DNS alias for other compose projects (e.g. public-people-data)
+        aliases: [zanews]
     ports:
-      - "8000:8000"
+      - "8001:8000"
     command: python manage.py runserver 0.0.0.0:8000
     depends_on:
       - db
