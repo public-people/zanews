@@ -71,9 +71,8 @@ jobs:
         run: uv run --no-sync python manage.py test
 
   build:
-    name: Build and push image
+    name: Build and smoke-test image
     needs: test
-    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -86,7 +85,13 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      - name: Build and smoke-test production image
+        run: |
+          docker build --target runtime -t zanews-ci .
+          docker run --rm --entrypoint python zanews-ci -c 'from gunicorn.workers import ggevent'
+
       - name: Log in to GHCR
+        if: github.ref == 'refs/heads/master'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -94,6 +99,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push
+        if: github.ref == 'refs/heads/master'
         uses: docker/build-push-action@v6
         with:
           context: .
