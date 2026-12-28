@@ -373,6 +373,12 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/fe/85/7522a52e5e2f42faf1a129113ab63e548c42e103e9af395b7bfe65e403e2/gunicorn-26.2.0-py3-none-any.whl", hash = "sha256:bd249d0b3f7972f7432f0a6b6ff3b3ee2d129f70cd1ff6c09a9dd9e29a2b88e3", size = 228389, upload-time = "2026-08-24T15:05:57.67Z" },
 ]
 
+[package.optional-dependencies]
+gevent = [
+    { name = "gevent" },
+    { name = "packaging" },
+]
+
 [[package]]
 name = "html5lib"
 version = "1.1"
@@ -735,7 +741,7 @@ dependencies = [
     { name = "django-filter" },
     { name = "djangorestframework" },
     { name = "gevent" },
-    { name = "gunicorn" },
+    { name = "gunicorn", extra = ["gevent"] },
     { name = "psycopg2-binary" },
     { name = "sentry-sdk" },
     { name = "werkzeug" },
@@ -757,7 +763,7 @@ requires-dist = [
     { name = "django-filter", specifier = "==26.2" },
     { name = "djangorestframework", specifier = "==3.18.3" },
     { name = "gevent", specifier = "==26.9.0" },
-    { name = "gunicorn", specifier = "==26.2.0" },
+    { name = "gunicorn", extras = ["gevent"], specifier = "==26.2.0" },
     { name = "psycopg2-binary", specifier = "==2.9.13" },
     { name = "sentry-sdk", specifier = "==2.73.0" },
     { name = "werkzeug", specifier = "==3.1.9" },
