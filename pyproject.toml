@@ -1,0 +1,29 @@
+[project]
+name = "zanews"
+version = "0.1.0"
+description = "South African news article API with PostgreSQL full-text search"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "django==6.1.2",
+    "djangorestframework==3.18.3",
+    "django-filter==26.2",
+    "django-extensions==4.1",
+    "django-environ==0.14.0",
+    "psycopg2-binary==2.9.13",
+    "whitenoise==6.12.0",
+    "sentry-sdk==2.73.0",
+    "gunicorn==26.2.0",
+    "gevent==26.9.0",
+    "werkzeug==3.1.9",
+    "beautifulsoup4==4.15.0",
+]
+
+[dependency-groups]
+dev = [
+    "html5lib==1.1",
+    "pytest-cov==7.1.0",
+]
+
+[tool.uv]
+package = false

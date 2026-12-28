@@ -1,100 +1,71 @@
-[![codecov](https://codecov.io/gh/public-people/zanews/branch/master/graph/badge.svg)](https://codecov.io/gh/public-people/zanews/)
-[![Build Status](https://travis-ci.org/public-people/zanews.png)](https://travis-ci.org/public-people/zanews)
+[![Build](https://github.com/public-people/zanews/actions/workflows/build.yml/badge.svg)](https://github.com/public-people/zanews/actions/workflows/build.yml)
 
 South African News Archive
 ===============================
-
 
 Project Layout
 --------------
 
 ### Docker
 
-This directory is mapped as a volume in the app. This can result in file permission errors like `EACCES: permission denied`. File permissions are generally based on UID integers and not usernames, so it doesn't matter what users are called, UIDs have to match or be mapped to the same numbers between the host and container.
+The development Compose configuration bind-mounts the source directory into `/app`. The Dockerfile accepts `USER_ID` and `GROUP_ID` build arguments so the container user can match the host user and avoid file-permission errors:
 
-We want to avoid running as root in production (even inside a container) and we want production to be as similar as possible to dev and test.
+    USER_ID=$(id -u) GROUP_ID=$(id -g) docker-compose up --build
 
-The easiest solution is to make this directory world-writable so that the container user can write to install/update stuff. Be aware of the security implications of this. e.g.
-
-    sudo find . -type d -exec chmod 777 '{}' \;
-
-Another good option is to specify the user ID to run as in the container. A persistent way to do that is by specifying `user: ${UID}:${GID}` in a `docker-compose.yml` file, perhaps used as an overlay, and specifying your host user's IDs in an environment file used by docker-compose, e.g. `.env`.
-
+The production image defaults to an unprivileged UID/GID of 1001 and collects static files during the image build.
 
 ### Django
 
-Apps go in the project directory `zanews`
-
+Apps go in the project directory `zanews`.
 
 ### Python
 
-Dependencies are managed via Pipfile, e.g.
+Dependencies are managed with [uv](https://docs.astral.sh/uv/) in `pyproject.toml` and `uv.lock`. Commit both files when dependencies change.
 
-    pipenv install whitenoise[brotli]==1.2.3
-    docker-compose run --rm web pipenv install --system
+    uv sync --group dev
+    uv run python manage.py check
 
-Make sure to commit updates to Pipfile and Pipfile.lock to git
-
+Add a runtime dependency with `uv add <package>`, or a test/development dependency with `uv add --group dev <package>`.
 
 ### Javascript and CSS
 
-JS and CSS are bundled using [parcel](https://parceljs.org/) - see `package.json`.
-
-Dependencies are managed via `yarn`, e.g.
-
-    docker-compose run --rm web yarn add bootstrap@4.x
-
-Make sure to commit updates to package.json and yarn.lock to git.
-
+JavaScript and CSS are plain files in `zanews/static/`, referenced with Django's `{% static %}` template tag. There is no Node.js build step.
 
 Development setup
 -----------------
 
-In one shell, run the frontend asset builder
+Start PostgreSQL and the application:
 
-    docker-compose run --rm web yarn dev
+    docker-compose up --build
 
-
-In another shell, initialise and run the django app
+In another shell, wait for PostgreSQL and apply migrations:
 
     docker-compose run --rm web bin/wait-for-postgres.sh
     docker-compose run --rm web python manage.py migrate
-    docker-compose run --rm web up
 
-
-If you need to destroy and recreate your dev setup, e.g. if you've messed up your
-database data or want to switch to a branch with an incompatible database schema,
-you can destroy all volumes and recreate them by running the following, and running
-the above again:
+If you need to destroy and recreate your dev setup, for example after switching to a branch with an incompatible database schema, run the following and then repeat the steps above:
 
     docker-compose down --volumes
-
 
 Running tests
 -------------
 
-First time cloning, and following changes to static files:
+Collect static files and run the tests:
 
-    docker-compose run --rm web yarn build
-    docker-compose run --rm web python manage.py collectstatic --no-input
-
-Then just running the tests:
-
+    docker-compose run --rm web python manage.py collectstatic --noinput
     docker-compose run --rm web python manage.py test
 
-Tests might fail to connect to the databse if the docker-compose `db` service wasn't running and configured yet. Just check the logs for the `db` service and run the tests again.
-
+Tests might fail to connect to the database if the docker-compose `db` service was not running and ready. Check the logs for the `db` service and run the tests again.
 
 Settings
 --------
 
-Undefined settings result in exceptions at startup to let you know they are not configured properly. It's one this way so that the defaults don't accidentally let bad things happen like forgetting analytics or connecting to the prod DB in development.
-
+Undefined settings result in exceptions at startup to let you know they are not configured properly. This prevents defaults from accidentally enabling analytics or connecting to the production database in development.
 
 | Key | Default | Type | Description |
 |-----|---------|------|-------------|
 | `DATABASE_URL` | undefined | String | `postgresql://user:password@hostname/dbname` style URL |
-| `DJANGO_DEBUG_TOOLBAR` | False | Boolean | Set to `True` to enable the Django Debug toolbar NOT ON A PUBLIC SERVER! |
-| `DJANGO_SECRET_KEY` | undefined | String | Set this to something secret and unguessable in production. The security of your cookies and other crypto stuff in django depends on it. |
-| `TAG_MANAGER_CONTAINER_ID` | undefined | String | [Google Tag Manager](tagmanager.google.com) Container ID. [Use this to set up Google Analytics.](https://support.google.com/tagmanager/answer/6107124?hl=en). Requried unless `TAG_MANAGER_ENABLED` is set to `False` |
-| `TAG_MANAGER_ENABLED` | `True` | Boolean | Use this to disable the Tag Manager snippets, e.g. in dev or sandbox. |
+| `DJANGO_DEBUG_TOOLBAR` | False | Boolean | Set to `True` to enable the Django Debug toolbar; never enable it on a public server. |
+| `DJANGO_SECRET_KEY` | undefined | String | Set this to something secret and unguessable in production. It secures cookies and other cryptographic signing. |
+| `TAG_MANAGER_CONTAINER_ID` | undefined | String | [Google Tag Manager](tagmanager.google.com) container ID. Required unless `TAG_MANAGER_ENABLED` is `False`. |
+| `TAG_MANAGER_ENABLED` | `True` | Boolean | Set to `False` to disable Tag Manager snippets, for example in development or a sandbox. |
