@@ -26,6 +26,7 @@
     {% endblock %}
 
     <link rel="stylesheet" href="{% static "css/zanews.css" %}">
+    {% block extra_head %}{% endblock %}
   </head>
   <body>
     {% if TAG_MANAGER_ENABLED %} 
