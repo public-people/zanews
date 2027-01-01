@@ -1,0 +1,18 @@
+{
+  "healthchecks": {
+    "web": [
+      {
+        "type": "startup",
+        "name": "homepage coverage content",
+        "description": "Check that the homepage renders the coverage visualization",
+        "path": "/",
+        "port": 5000,
+        "scheme": "http",
+        "content": "Article coverage by month",
+        "attempts": 3,
+        "timeout": 5,
+        "wait": 5
+      }
+    ]
+  }
+}

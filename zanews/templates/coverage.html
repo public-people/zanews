@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Article coverage · zanews{% endblock %}
+
+{% block extra_head %}
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="{% static "css/coverage.css" %}">
+    <script src="{% static "vendor/d3.v7.9.0.min.js" %}" defer></script>
+    <script src="{% static "js/coverage.js" %}" defer></script>
+{% endblock %}
+
+{% block content %}
+<main class="page">
+  <header class="page-header">
+    <h1>Article coverage by month</h1>
+    <p data-source-label>Loading coverage data…</p>
+  </header>
+
+  <section class="coverage" aria-labelledby="coverage-title">
+    <div class="toolbar">
+      <h2 id="coverage-title">Articles per publication</h2>
+      <div class="scroll-controls" role="group" aria-label="Timeline controls">
+        <button type="button" data-scroll-earlier aria-controls="coverage-chart" disabled>← Earlier</button>
+        <button type="button" data-scroll-latest aria-controls="coverage-chart" disabled>Latest →</button>
+      </div>
+    </div>
+    <p class="scroll-help">Latest months shown on load. Scroll left or use Earlier to see older data.</p>
+    <p class="chart-status" data-chart-status role="status"></p>
+
+    <div class="chart-scroll" id="coverage-chart" data-chart-scroll tabindex="0" role="region" aria-label="Monthly article counts. Scroll left for earlier months.">
+      <div class="chart-canvas" data-chart-canvas>
+        <div class="axis-row">
+          <div class="axis-publication">Publication</div>
+          <div class="axis-scale">Articles</div>
+          <div class="timeline-axis" aria-hidden="true">
+            <div class="year-axis" data-year-axis></div>
+            <div class="month-axis" data-month-axis></div>
+          </div>
+        </div>
+        <div data-publication-rows></div>
+      </div>
+    </div>
+
+    <div class="chart-notes">
+      <p>Bars show article counts by publication month. Each row has its own y-axis scale.</p>
+      <p>Blank months are outside each publication’s available range. A short baseline marks no articles in the loaded data.</p>
+    </div>
+    <noscript>
+      <p>This visualization needs JavaScript to generate the bars and set the initial scroll position.</p>
+    </noscript>
+  </section>
+  {{ coverage_data|json_script:"coverage-data" }}
+</main>
+{% endblock %}
