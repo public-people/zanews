@@ -9,6 +9,7 @@ from rest_framework.permissions import DjangoModelPermissionsOrAnonReadOnly
 
 from . import models
 from .filters import FullTextSearchFilter
+from .pagination import ArticlePagination
 from .serializers import ArticleSerializer, PublicationSerializer
 
 
@@ -80,4 +81,5 @@ class ArticleViewSet(viewsets.ModelViewSet):
     permission_classes = [DjangoModelPermissionsOrAnonReadOnly]
     queryset = models.Article.objects.all()
     serializer_class = ArticleSerializer
+    pagination_class = ArticlePagination
     filter_backends = [DjangoFilterBackend, FullTextSearchFilter]

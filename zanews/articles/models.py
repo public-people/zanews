@@ -51,7 +51,13 @@ class Article(TimeStampedModel):
 
     class Meta:
         ordering = ["-published_at"]
-        indexes = [GinIndex(fields=["full_text_search"])]
+        indexes = [
+            GinIndex(fields=["full_text_search"]),
+            GinIndex(
+                fields=["published_at", "full_text_search"],
+                name="articles_pubdate_fts_gin",
+            ),
+        ]
 
     def save(self, *args, **kwargs):
         soup = BeautifulSoup(self.body_html, "html.parser")
