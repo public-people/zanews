@@ -35,15 +35,18 @@ Article search paginates by **publication-date windows**, not article offsets:
 - Implementation must keep the date range inside the index path so cost is
   proportional to the window, not the corpus: `published_at` btree range scan +
   per-row phrase filter, plus composite `USING GIN (published_at, full_text_search)`
-  (`btree_gin` extension). The window (distinct dates) is computed in bounded chunks.
-  Never `COUNT(*)` over the phrase-filtered set.
+  (`btree_gin` extension). The window (distinct dates) is computed in bounded chunks,
+  starting at 31 days and doubling for each older chunk up to 366 days. Dense windows
+  stop while chunks are small; sparse histories avoid dozens of small probes. Chunk
+  sizes affect latency, not page contents or cursors. Never `COUNT(*)` over the
+  phrase-filtered set.
 - Legacy `limit`/`offset` may remain for other clients; person pages use
   `before`/`days`.
 
 ## Consequences
 
-- First page is fast even for high-frequency names; no unbounded count query. Only
-  per-day counts inside bounded date chunks are aggregated.
+- No unbounded count query; only per-day counts inside adaptive bounded date chunks
+  are aggregated.
 - URLs are stable/shareable: archiving newer articles doesn't change a `before` window.
 - Page size in articles varies (≤500); clients show only Older/Newest, no "Page X of Y".
   After a cap-truncated page, the Older link resumes at the truncated day.

@@ -16,7 +16,9 @@ class ArticlePagination(LimitOffsetPagination):
     default_days = 100
     max_days = 100
     max_articles = 500
+    # Grow sparse scans geometrically without making dense scans expensive.
     chunk_days = 31
+    max_chunk_days = 366
     date_window = False
 
     def paginate_queryset(self, queryset, request, view=None):
@@ -101,10 +103,11 @@ class ArticlePagination(LimitOffsetPagination):
         article_count = 0
         scan_complete = True
         chunk_end = upper_day
+        chunk_days = self.chunk_days
 
         while chunk_end > earliest_day:
             chunk_start = max(
-                earliest_day, chunk_end - timedelta(days=self.chunk_days)
+                earliest_day, chunk_end - timedelta(days=chunk_days)
             )
             rows = (
                 queryset.filter(
@@ -142,6 +145,7 @@ class ArticlePagination(LimitOffsetPagination):
                 scan_complete = False
                 break
             chunk_end = chunk_start
+            chunk_days = min(chunk_days * 2, self.max_chunk_days)
             if chunk_end > earliest_day and not queryset.filter(
                 published_at__lt=self._start_of_day(chunk_end)
             ).exists():
