@@ -1,3 +1,4 @@
+import re
 from datetime import date, datetime, time, timedelta, timezone
 from urllib.parse import parse_qs, urlparse
 
@@ -208,6 +209,34 @@ class DateWindowPaginationTests(APITestCase):
             {item["published_url"] for item in second_response.data["results"]},
             original_urls,
         )
+
+    def test_sparse_history_grows_chunks_up_to_the_cap(self):
+        self.create_articles(
+            {date(2020, 1, 1): 1, date(2026, 1, 1): 1}
+        )
+
+        with CaptureQueriesContext(connection) as queries:
+            response = self.get_window(days=100)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data["results"]), 2)
+        chunk_sizes = []
+        for query in queries.captured_queries:
+            sql = query["sql"]
+            if "GROUP BY 1 ORDER BY 1 DESC" not in sql:
+                continue
+            bounds = re.findall(
+                r"'(\d{4}-\d{2}-\d{2})T00:00:00\+00:00'", sql
+            )
+            self.assertEqual(len(bounds), 2)
+            start, end = [
+                datetime.fromisoformat(bound) for bound in bounds
+            ]
+            chunk_sizes.append((end - start).days)
+
+        self.assertEqual(chunk_sizes[:5], [31, 62, 124, 248, 366])
+        self.assertGreater(len(chunk_sizes), 5)
+        self.assertTrue(all(size <= 366 for size in chunk_sizes))
 
     def test_legacy_limit_offset_pagination_is_unchanged(self):
         self.create_articles({date(2026, 9, 1): 2})
